@@ -1,0 +1,154 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "sharedResourceGroup": {
+            "value": "WWRSharedResourceGroup"
+        },
+        "location": {
+            "value": "eastus"
+        },
+        "tags": {
+            "value": {
+                "Project": "WWR",
+                "Environment": "dev"
+            }
+        },
+        "logAnalyticsWorkspace": {
+            "value": {
+                "name": "WWRLogAnalytics",
+                "resourceGroupName": "WWRSharedResourceGroup"
+            }
+        },
+        "resourceGroupParams": {
+            "value": {
+                "name": "WWRResourceGroup"
+            }
+        },
+        "virtualNetworks": {
+            "value": [
+                {
+                    "name": "WWRVnet1",
+                    "addressPrefixes": [
+                        "10.0.0.0/16"
+                    ],
+                    "subnets": [
+                        {
+                            "addressPrefix": "10.0.1.0/24",
+                            "name": "subnet1",
+                            "nsgName": "nsg-subnet1"
+                        },
+                        {
+                            "addressPrefix": "10.0.2.0/24",
+                            "name": "subnet2"
+                        }
+                    ]
+                }
+            ]
+        },
+        "networkSecurityGroups": {
+            "value": [
+                {
+                    "name": "nsg-subnet1",
+                    "securityRules": [
+                        {
+                            "name": "deny-hop-outbound",
+                            "properties": {
+                                "access": "Deny",
+                                "destinationAddressPrefix": "*",
+                                "destinationPortRanges": [
+                                    "22",
+                                    "3389"
+                                ],
+                                "direction": "Outbound",
+                                "priority": 200,
+                                "protocol": "Tcp",
+                                "sourceAddressPrefix": "VirtualNetwork",
+                                "sourcePortRange": "*"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "nsg-subnet2",
+                    "securityRules": []
+                }
+            ]
+        },
+        "keyVault": {
+            "value": {
+                "name": "WWRKeyVault",
+                "enablePurgeProtection": false,
+                "sku": "standard",
+                "privateEndpoints": [
+                    {
+                        "name": "pepvault",
+                        "vnetName": "WWRVnet1",
+                        "privateDnsZoneResourceName": "privatelink.vaultcore.azure.net",
+                        "subnetResourceName": "subnet1",
+                        "customNetworkInterfaceName": "pepvaultnic"
+                    }
+                ],
+                "publicNetworkAccess": "Disabled"
+            }
+        },
+        "storageAccounts": {
+            "value": {
+                "name": "wwrstoragemain",
+                "sku": "Standard_LRS",
+                "privateEndpoints": [
+                    {
+                        "service": "blob",
+                        "name": "pepstorage",
+                        "vnetName": "WWRVnet1",
+                        "privateDnsZoneResourceName": "privatelink.blob.core.windows.net",
+                        "subnetResourceName": "subnet1",
+                        "customNetworkInterfaceName": "pepstoragenic"
+                    }
+                ],
+                "publicNetworkAccess": "Disabled",
+                "accessTier": "Hot"
+            }
+        },
+        "containerEnvironment": {
+            "value": {
+                "name": "WWRContainerEnv",
+                "logsDestination": "log-analytics",
+                "logAnalyticsWorspaceName": "WWRLogAnalytics"
+            }
+        },
+        "containerApps": {
+            "value": {
+                "name": "wwrcontainerapp",
+                "containers": [
+                    {
+                        "image": "wwrcontainerregistry.azurecr.io/nodeapp:v1",
+                        "name": "nodeapp",
+                        "resources": {
+                            "cpu": 0.5,
+                            "memory": "1.0Gi"
+                        }
+                    }
+                ],
+                "registries": [
+                    {
+                        "server": "wwrcontainerregistry.azurecr.io"
+                    }
+                ],
+                "ingressExternal": false,
+                "ingressAllowInsecure": false,
+                "ingressTargetPort": 8080,
+                "metricCategory": [
+                    {
+                        "category": "AllMetrics"
+                    }
+                ]
+            }
+        },
+        "userAssignedManagedIdentity": {
+            "value": {
+                "name": "WWRUami"
+            }
+        }
+    }
+}

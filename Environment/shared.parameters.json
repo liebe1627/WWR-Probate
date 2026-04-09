@@ -1,0 +1,141 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "sharedResourceGroup": {
+            "value": "WWRResourceGroup"
+        },
+        "location": {
+            "value": "eastus"
+        },
+        "tags": {
+            "value": {
+                "Project": "WWR",
+                "Environment": "shared"
+            }
+        },
+        "resourceGroupParams": {
+            "value": {
+                "name": "WWRSharedResourceGrpPOC"
+            }
+        },
+        "userAssignedManagedIdentity":{
+            "value":{
+                "name":"WWRUami",
+                "resourceGroupName":"WWRResourceGroup"
+            }
+        },
+        "virtualNetworks": {
+            "value": [
+                {
+                    "name": "WWRVnet1POC",
+                    "addressPrefixes": [
+                        "10.0.0.0/16"
+                    ],
+                    "subnets": [
+                        {
+                            "addressPrefix": "10.0.1.0/24",
+                            "name": "subnet1",
+                            "nsgName": "nsg-subnet1"
+                        }
+                    ]
+                }
+            ]
+        },
+        "networkSecurityGroups": {
+            "value": [
+                {
+                    "name": "nsg-subnet1",
+                    "securityRules": [
+                        {
+                            "name": "deny-hop-outbound",
+                            "properties": {
+                                "access": "Deny",
+                                "destinationAddressPrefix": "*",
+                                "destinationPortRanges": [
+                                    "22",
+                                    "3389"
+                                ],
+                                "direction": "Outbound",
+                                "priority": 200,
+                                "protocol": "Tcp",
+                                "sourceAddressPrefix": "VirtualNetwork",
+                                "sourcePortRange": "*"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "privateDNSZones": {
+            "value": [
+                {
+                    "name": "privatelink.vaultcore.azure.net"
+                },
+                {
+                    "name": "privatelink.blob.core.windows.net"
+                },
+                {
+                    "name": "privatelink.azurecr.io"
+                }
+            ]
+        },
+        "contRegistry": {
+            "value": {
+                "name": "WWRContainerRegistryPOC",
+                "sku": "Premium",
+                "privateEndpoints": [
+                    {
+                        "name": "pepacr",
+                        "vnetName": "WWRVnet1POC",
+                        "privateDnsZoneResourceName": "privatelink.azurecr.io",
+                        "subnetResourceName": "subnet1",
+                        "customNetworkInterfaceName": "pepacrnic"
+                    }
+                ],
+                "metricCategory": [
+                    {
+                        "category": "AllMetrics"
+                    }
+                ],
+                "roleAssignment":[
+                    {
+                        "roleDefinitionIdOrName":"AcrPull"
+                    }
+                ]
+            }
+        },
+        "logAnalytic": {
+            "value": {
+                "name": "WWRLogAnalyticsPOC",
+                "publicNetworkAccessForIngestion": "Disabled",
+                "publicNetworkAccessForQuery": "Disabled",
+                "sku": "PerGB2018"
+                
+            }
+        },
+        "storageAccounts":{
+            "value":{
+                "name": "wwrstoragepoc",
+                "sku":"Standard_LRS",
+                "privateEndpoints": [
+                    {
+                        "service": "blob",
+                        "name":"pepstorage",
+                        "vnetName":"WWRVnet1POC",
+                        "privateDnsZoneResourceName": "privatelink.blob.core.windows.net",
+                        "subnetResourceName": "subnet1",
+                        "customNetworkInterfaceName": "pepstoragenic"
+                    }
+                ],
+                "publicNetworkAccess": "Disabled",
+                "accessTier":"Hot",
+                "metricCategory": [
+                    {
+                        "category": "AllMetrics"
+                    }
+                ]
+            }
+        }
+    }
+}
